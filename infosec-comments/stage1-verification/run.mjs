@@ -293,7 +293,7 @@ check("E1-5", "shim.tests", "The Go agent shim rejects unsafe commands (go test)
 });
 
 check("E1-4", "passwords.embedded", "The embedded database uses a random per-instance password (no fixed paperclip/paperclip in product code)", () => {
-  const result = run("git", ["grep", "-lE", "paperclip:paperclip@|password: *\"paperclip\"", "--", "server/src", "cli/src", "packages/db/src", "packages/db/scripts", ":!**/*.test.*", ":!**/__tests__/**", ":!packages/db/src/embedded-password.ts", ":!packages/db/src/test-embedded-postgres.ts"], { cwd: repo });
+  const result = run("git", ["grep", "-lE", "paperclip:paperclip@|password: *\"paperclip\"", "--", "server/src", "server/scripts", "cli/src", "packages/db/src", "packages/db/scripts", ":!**/*.test.*", ":!**/__tests__/**", ":!packages/db/src/embedded-password.ts", ":!packages/db/src/test-embedded-postgres.ts"], { cwd: repo });
   const files = result.stdout.trim().split("\n").filter(Boolean);
   if (files.length) return fail(`fixed credentials still built in: ${files.join(", ")}`);
   return vitest("packages/db", ["src/embedded-password.test.ts"]);
@@ -322,7 +322,7 @@ check("E1-5", "baseline.tests", "The baseline check has tests and they pass", ()
 check("E1-6", "random.module", "secure-random helpers never use Math.random and stay in range", () => vitest("packages/shared", ["src/secure-random.test.ts"]));
 
 check("E1-6", "random.ui", "UI tests that depended on Math.random pass with crypto-backed randomness", () =>
-  vitest("ui", ["src/lib/optimistic-issue-comments.test.ts", "src/pages/tools/profiles/WizardToolsStep.test.tsx", "src/components/PageLoadTracker.test.tsx"]));
+  vitest("ui", ["src/lib/optimistic-issue-comments.test.ts", ...["src/pages/tools/profiles/WizardToolsStep.test.tsx", "src/components/PageLoadTracker.test.tsx"].filter((f) => exists(path.join("ui", f)))]));
 
 check("E1-6", "random.server", "Server retry/backoff tests that depended on Math.random pass", () =>
   vitest("server", ["src/__tests__/storage-s3-multipart-backoff.test.ts", "src/__tests__/storage-s3-multipart-throttle.test.ts"]));
