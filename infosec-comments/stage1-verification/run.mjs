@@ -52,6 +52,7 @@ const only = option("--only")?.split(",").map((id) => id.trim().toUpperCase());
 const withDocker = flag("--with-docker");
 const withScanners = flag("--with-scanners");
 const withApp = flag("--with-app");
+const withE2e = flag("--with-e2e");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const outDir = path.resolve(option("--out") ?? path.join(here, "results", stamp));
 const probeDir = path.join(outDir, "probes");
@@ -391,6 +392,25 @@ check("E1-11", "app.adapters", "Gateway adapter, announcements and secret-encryp
 
 check("E1-9", "plugin-ui.dotfiles", "Plugin UI static route denies hidden files and keeps dot-directory installs working", () => vitest("server", ["src/__tests__/plugin-ui-static.test.ts"]));
 
+// ------------------------------------------------------- APP: does the product still work
+// The repository's own Playwright journeys, chosen to cover the areas stage 1 changed.
+export const E2E_SPECS = [
+  "onboarding.spec.ts", "task-reload.spec.ts", "task-loading-frame.spec.ts", "agent-configuration.spec.ts",
+  "apps-prosumer-mcp-flow.spec.ts", "mcp-user-stories.spec.ts", "connection-intents.spec.ts", "one-click-connect.spec.ts",
+  "agentmail.spec.ts", "announcement-placement.spec.ts", "smoke-lab-p1-p4.spec.ts", "plugins-browse.spec.ts",
+  "project-pinning.spec.ts", "multi-user.spec.ts", "artifact-uploads.spec.ts", "applications-crud.spec.ts",
+];
+check("APP", "app.e2e", "Core user journeys pass in a real browser against a throwaway server (Playwright)", () => {
+  const env = { ...process.env };
+  // Use the bundled Chromium when installed, otherwise the system Chrome (nothing is downloaded).
+  const bundled = existsSync(path.join(process.env.HOME ?? "", "Library/Caches/ms-playwright")) || existsSync(path.join(process.env.HOME ?? "", ".cache/ms-playwright"));
+  if (!bundled && !env.PAPERCLIP_PLAYWRIGHT_CHANNEL) env.PAPERCLIP_PLAYWRIGHT_CHANNEL = "chrome";
+  const result = run("npx", ["playwright", "test", "--config", "tests/e2e/playwright.config.ts", "--workers=2", "--reporter=line", ...E2E_SPECS], { cwd: repo, env });
+  const text = result.stdout + result.stderr;
+  const summary = text.split("\n").filter((l) => /^\s+\d+ (passed|failed|flaky|skipped|did not run)/.test(l)).map((l) => l.trim()).join(", ");
+  return result.status === 0 ? pass(summary || "passed") : fail(`${summary}\n${tail(text)}`);
+}, ["e2e"]);
+
 // ------------------------------------------------- E1-12: second review (2026-11-26)
 check("E1-12", "r2.postmessage", "MCP Apps: no wildcard postMessage target; host talks to the view only through the guard's port", () => {
   const files = ["ui/src/components/mcp-app/McpAppFrame.tsx", "ui/src/components/mcp-app/mcp-app-host.ts"];
@@ -468,6 +488,7 @@ for (const c of selected) {
   let outcome;
   if (c.needs.includes("docker") && !withDocker) outcome = skip("use --with-docker");
   else if (c.needs.includes("app") && !withApp) outcome = skip("use --with-app");
+  else if (c.needs.includes("e2e") && !withE2e) outcome = skip("use --with-e2e");
   else if (c.needs.includes("scanners") && !withScanners) outcome = skip("use --with-scanners");
   else if (c.needs.includes("docker") && run("docker", ["info"]).status !== 0) outcome = skip("Docker is not running");
   else {
