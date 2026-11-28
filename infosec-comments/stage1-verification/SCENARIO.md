@@ -71,6 +71,9 @@ node infosec-comments/stage1-verification/run.mjs --repo /путь/к/pilot-hard
 - `deps.hyper` и `r2.vex` проверяют VEX-файл `security/vex.cdx.json`; находки по `hyper` и `@grpc/grpc-js` закрываются в Dependency-Track импортом этого файла.
 - 14 тестов драйверов Rust-раннера (`paperclip-runner`) требуют собранного `paperclip-runnerd` и в сценарий не входят.
 - Сценарий запускает vitest с тайм-аутом 90 с: на медленной машине первый тест набора холодно импортирует сервер.
+- Запускайте `vitest` из корня репозитория, как CI. Тесты skill-скриптов ищут `skills/` от текущего каталога и при запуске из `server/` падают.
+- Без собранного `paperclip-runnerd` (нужен `cargo`) часть тестов `server/src/services/native-runtime` и `packages/paperclip-runner` падает. На macOS ещё падают тесты, сравнивающие пути `/var` и `/private/var`. Прежде чем считать такое падение поломкой, сравните тот же файл на `origin/master`.
+- Полный набор сервера локально идёт около 7 часов. Для передачи в ИБ достаточно сценария и CI, локальный полный прогон не обязателен.
 
 ## Критерии передачи в ИБ
 
